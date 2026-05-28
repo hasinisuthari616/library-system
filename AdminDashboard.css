@@ -1,0 +1,431 @@
+// ==========================================
+// seed.js - Populate the database with sample data
+// Run this once with: node seed.js
+// ==========================================
+
+require("dotenv").config();
+const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
+const User = require("./models/User");
+const Book = require("./models/Book");
+const Reservation = require("./models/Reservation");
+
+// ---- SAMPLE BOOKS DATA ----
+// Using real Unsplash images for book covers
+const sampleBooks = [
+  // ---- SCIENCE ----
+  {
+    title: "A Brief History of Time",
+    author: "Stephen Hawking",
+    category: "Science",
+    description:
+      "A landmark volume in science writing by one of the great minds of our time, Stephen Hawking's book explores such profound questions as: How did the universe begin—and what made its start possible?",
+    imageUrl: "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=300&h=450&fit=crop",
+    totalCopies: 3,
+    availableCopies: 2,
+    isAvailable: true,
+    isbn: "978-0553380163",
+    publishedYear: 1988,
+  },
+  {
+    title: "The Selfish Gene",
+    author: "Richard Dawkins",
+    category: "Science",
+    description:
+      "Richard Dawkins' brilliant reformulation of the theory of natural selection has the rare distinction of having provoked as much excitement and interest outside the scientific community as within it.",
+    imageUrl: "https://images.unsplash.com/photo-1628348068343-c6a848d2b6dd?w=300&h=450&fit=crop",
+    totalCopies: 2,
+    availableCopies: 1,
+    isAvailable: true,
+    isbn: "978-0192860927",
+    publishedYear: 1976,
+  },
+  {
+    title: "Cosmos",
+    author: "Carl Sagan",
+    category: "Science",
+    description:
+      "The story of fifteen billion years of cosmic evolution transforming matter and life into consciousness, of how science and civilisation grew up together.",
+    imageUrl: "https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=300&h=450&fit=crop",
+    totalCopies: 2,
+    availableCopies: 0,
+    isAvailable: false,
+    isbn: "978-0345539434",
+    publishedYear: 1980,
+  },
+
+  // ---- HISTORY ----
+  {
+    title: "Sapiens: A Brief History of Humankind",
+    author: "Yuval Noah Harari",
+    category: "History",
+    description:
+      "From a renowned historian comes a groundbreaking narrative of humanity's creation and evolution—a #1 international bestseller—that explores the ways in which biology and history have defined us.",
+    imageUrl: "https://images.unsplash.com/photo-1604580864964-0462f5d5b1a8?w=300&h=450&fit=crop",
+    totalCopies: 4,
+    availableCopies: 3,
+    isAvailable: true,
+    isbn: "978-0062316097",
+    publishedYear: 2011,
+  },
+  {
+    title: "Guns, Germs, and Steel",
+    author: "Jared Diamond",
+    category: "History",
+    description:
+      "A Pulitzer Prize-winning book that asks: Why did history unfold differently across the globe? Diamond argues that environmental and geographical factors shaped the modern world.",
+    imageUrl: "https://images.unsplash.com/photo-1589829085413-56de8ae18c73?w=300&h=450&fit=crop",
+    totalCopies: 2,
+    availableCopies: 2,
+    isAvailable: true,
+    isbn: "978-0393317558",
+    publishedYear: 1997,
+  },
+  {
+    title: "The Art of War",
+    author: "Sun Tzu",
+    category: "History",
+    description:
+      "An ancient Chinese military treatise dating from the 5th century BC, attributed to the ancient Chinese military strategist Sun Tzu.",
+    imageUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=450&fit=crop",
+    totalCopies: 5,
+    availableCopies: 4,
+    isAvailable: true,
+    isbn: "978-1599869773",
+    publishedYear: 500,
+  },
+
+  // ---- FICTION ----
+  {
+    title: "To Kill a Mockingbird",
+    author: "Harper Lee",
+    category: "Fiction",
+    description:
+      "The unforgettable novel of a childhood in a sleepy Southern town and the crisis of conscience that rocked it. Winner of the Pulitzer Prize.",
+    imageUrl: "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=300&h=450&fit=crop",
+    totalCopies: 3,
+    availableCopies: 1,
+    isAvailable: true,
+    isbn: "978-0061935466",
+    publishedYear: 1960,
+  },
+  {
+    title: "1984",
+    author: "George Orwell",
+    category: "Fiction",
+    description:
+      "A startling and haunting novel that creates an imaginary world that is completely convincing from the first sentence to the last.",
+    imageUrl: "https://images.unsplash.com/photo-1495640388908-05fa85288e61?w=300&h=450&fit=crop",
+    totalCopies: 4,
+    availableCopies: 0,
+    isAvailable: false,
+    isbn: "978-0451524935",
+    publishedYear: 1949,
+  },
+  {
+    title: "The Great Gatsby",
+    author: "F. Scott Fitzgerald",
+    category: "Fiction",
+    description:
+      "The story of the mysteriously wealthy Jay Gatsby and his love for the beautiful Daisy Buchanan, set against the backdrop of the Roaring Twenties.",
+    imageUrl: "https://images.unsplash.com/photo-1474932430478-367dbb6832c1?w=300&h=450&fit=crop",
+    totalCopies: 3,
+    availableCopies: 2,
+    isAvailable: true,
+    isbn: "978-0743273565",
+    publishedYear: 1925,
+  },
+
+  // ---- TECHNOLOGY ----
+  {
+    title: "Clean Code",
+    author: "Robert C. Martin",
+    category: "Technology",
+    description:
+      "A handbook of agile software craftsmanship. This book will teach you how to write better code and develop good programming practices.",
+    imageUrl: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=300&h=450&fit=crop",
+    totalCopies: 3,
+    availableCopies: 2,
+    isAvailable: true,
+    isbn: "978-0132350884",
+    publishedYear: 2008,
+  },
+  {
+    title: "The Pragmatic Programmer",
+    author: "David Thomas & Andrew Hunt",
+    category: "Technology",
+    description:
+      "Straight from the programming trenches, this classic guide distills the best practices and major pitfalls of many different aspects of software development.",
+    imageUrl: "https://images.unsplash.com/photo-1516116216624-53e697fedbea?w=300&h=450&fit=crop",
+    totalCopies: 2,
+    availableCopies: 1,
+    isAvailable: true,
+    isbn: "978-0201616224",
+    publishedYear: 1999,
+  },
+  {
+    title: "Artificial Intelligence: A Modern Approach",
+    author: "Stuart Russell & Peter Norvig",
+    category: "Technology",
+    description:
+      "The leading textbook in Artificial Intelligence, used in over 1400 universities in over 120 countries.",
+    imageUrl: "https://images.unsplash.com/photo-1677442135703-1787eea5ce01?w=300&h=450&fit=crop",
+    totalCopies: 2,
+    availableCopies: 0,
+    isAvailable: false,
+    isbn: "978-0136042594",
+    publishedYear: 2020,
+  },
+
+  // ---- PHILOSOPHY ----
+  {
+    title: "Meditations",
+    author: "Marcus Aurelius",
+    category: "Philosophy",
+    description:
+      "Written in Greek by the philosopher emperor Marcus Aurelius, the Meditations remain one of the greatest works of spiritual and ethical reflection ever written.",
+    imageUrl: "https://images.unsplash.com/photo-1553729459-efe14ef6055d?w=300&h=450&fit=crop",
+    totalCopies: 4,
+    availableCopies: 3,
+    isAvailable: true,
+    isbn: "978-0140449334",
+    publishedYear: 180,
+  },
+  {
+    title: "Thus Spoke Zarathustra",
+    author: "Friedrich Nietzsche",
+    category: "Philosophy",
+    description:
+      "A philosophical novel by Nietzsche, consisting of four parts written and published between 1883 and 1885.",
+    imageUrl: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=300&h=450&fit=crop",
+    totalCopies: 2,
+    availableCopies: 2,
+    isAvailable: true,
+    isbn: "978-0140441185",
+    publishedYear: 1883,
+  },
+
+  // ---- PSYCHOLOGY ----
+  {
+    title: "Thinking, Fast and Slow",
+    author: "Daniel Kahneman",
+    category: "Psychology",
+    description:
+      "Kahneman takes us on a groundbreaking tour of the mind and explains the two systems that drive the way we think.",
+    imageUrl: "https://images.unsplash.com/photo-1549923746-c502d488b3ea?w=300&h=450&fit=crop",
+    totalCopies: 3,
+    availableCopies: 2,
+    isAvailable: true,
+    isbn: "978-0374533557",
+    publishedYear: 2011,
+  },
+  {
+    title: "The Power of Now",
+    author: "Eckhart Tolle",
+    category: "Psychology",
+    description:
+      "A guide to spiritual enlightenment, the book has sold over 2 million copies worldwide and has been translated into over 30 languages.",
+    imageUrl: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=300&h=450&fit=crop",
+    totalCopies: 2,
+    availableCopies: 1,
+    isAvailable: true,
+    isbn: "978-1577314806",
+    publishedYear: 1997,
+  },
+
+  // ---- MATHEMATICS ----
+  {
+    title: "Introduction to Algorithms",
+    author: "Thomas H. Cormen",
+    category: "Mathematics",
+    description:
+      "The best-selling and most comprehensive algorithms textbook, used widely at universities around the world.",
+    imageUrl: "https://images.unsplash.com/photo-1635070041078-e363dbe005cb?w=300&h=450&fit=crop",
+    totalCopies: 3,
+    availableCopies: 1,
+    isAvailable: true,
+    isbn: "978-0262033848",
+    publishedYear: 2009,
+  },
+  {
+    title: "Fermat's Last Theorem",
+    author: "Simon Singh",
+    category: "Mathematics",
+    description:
+      "The story of the world's most notorious mathematical problem: how Fermat's Last Theorem baffled the greatest minds for over three centuries.",
+    imageUrl: "https://images.unsplash.com/photo-1509228468518-180dd4864904?w=300&h=450&fit=crop",
+    totalCopies: 2,
+    availableCopies: 2,
+    isAvailable: true,
+    isbn: "978-1857025217",
+    publishedYear: 1997,
+  },
+
+  // ---- ECONOMICS ----
+  {
+    title: "Freakonomics",
+    author: "Steven D. Levitt & Stephen J. Dubner",
+    category: "Economics",
+    description:
+      "Which is more dangerous, a gun or a swimming pool? What do schoolteachers and sumo wrestlers have in common? A rogue economist explores the hidden side of everything.",
+    imageUrl: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=300&h=450&fit=crop",
+    totalCopies: 3,
+    availableCopies: 3,
+    isAvailable: true,
+    isbn: "978-0060731335",
+    publishedYear: 2005,
+  },
+  {
+    title: "The Wealth of Nations",
+    author: "Adam Smith",
+    category: "Economics",
+    description:
+      "The first modern work of economics and the basis of capitalism. An Inquiry into the Nature and Causes of the Wealth of Nations.",
+    imageUrl: "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?w=300&h=450&fit=crop",
+    totalCopies: 2,
+    availableCopies: 2,
+    isAvailable: true,
+    isbn: "978-0679424734",
+    publishedYear: 1776,
+  },
+];
+
+// ---- SAMPLE USERS DATA ----
+const sampleUsers = [
+  {
+    name: "Library Admin",
+    email: "admin@library.com",
+    password: "admin123",
+    role: "admin",
+  },
+  {
+    name: "Alice Johnson",
+    email: "student@library.com",
+    password: "student123",
+    role: "student",
+    viewHistory: ["Science", "Technology", "Mathematics"],
+  },
+  {
+    name: "Bob Smith",
+    email: "bob@library.com",
+    password: "student123",
+    role: "student",
+    viewHistory: ["Fiction", "History"],
+  },
+  {
+    name: "Carol Williams",
+    email: "carol@library.com",
+    password: "student123",
+    role: "student",
+    viewHistory: ["Philosophy", "Psychology"],
+  },
+];
+
+// ---- MAIN SEED FUNCTION ----
+const seedDatabase = async () => {
+  try {
+    // Connect to MongoDB
+    await mongoose.connect(process.env.MONGO_URI);
+    console.log("✅ Connected to MongoDB");
+
+    // Clear existing data
+    await User.deleteMany({});
+    await Book.deleteMany({});
+    await Reservation.deleteMany({});
+    console.log("🗑️  Cleared existing data");
+
+    // Hash passwords and create users
+    // Note: We hash manually here because we're using insertMany (not save())
+    const usersWithHashedPasswords = await Promise.all(
+      sampleUsers.map(async (user) => ({
+        ...user,
+        password: await bcrypt.hash(user.password, 10),
+      }))
+    );
+    const createdUsers = await User.insertMany(usersWithHashedPasswords);
+    console.log(`👥 Created ${createdUsers.length} users`);
+
+    // Create books
+    const createdBooks = await Book.insertMany(sampleBooks);
+    console.log(`📚 Created ${createdBooks.length} books`);
+
+    // ---- CREATE SAMPLE RESERVATIONS ----
+    // Find the student users (not admin)
+    const alice = createdUsers.find((u) => u.email === "student@library.com");
+    const bob = createdUsers.find((u) => u.email === "bob@library.com");
+
+    // Find some books by title
+    const book1984 = createdBooks.find((b) => b.title === "1984");
+    const bookCosmos = createdBooks.find((b) => b.title === "Cosmos");
+    const bookAI = createdBooks.find((b) => b.title === "Artificial Intelligence: A Modern Approach");
+    const bookCleanCode = createdBooks.find((b) => b.title === "Clean Code");
+
+    // Alice borrows "Clean Code" (available book)
+    const dueDate = new Date();
+    dueDate.setDate(dueDate.getDate() + 14); // Due in 14 days
+
+    await Reservation.create({
+      user: alice._id,
+      book: bookCleanCode._id,
+      status: "borrowed",
+      borrowedAt: new Date(),
+      dueDate,
+    });
+
+    // Update Clean Code's available copies
+    await Book.findByIdAndUpdate(bookCleanCode._id, {
+      $inc: { availableCopies: -1 },
+    });
+
+    // Alice is in queue for "1984" (already borrowed by someone)
+    await Reservation.create({
+      user: alice._id,
+      book: book1984._id,
+      status: "queued",
+      queuePosition: 1,
+    });
+
+    // Bob borrows "Cosmos"
+    await Reservation.create({
+      user: bob._id,
+      book: bookCosmos._id,
+      status: "borrowed",
+      borrowedAt: new Date(),
+      dueDate,
+    });
+
+    // Bob is in queue for AI book
+    await Reservation.create({
+      user: bob._id,
+      book: bookAI._id,
+      status: "queued",
+      queuePosition: 1,
+    });
+
+    // Update borrowed books list for users
+    await User.findByIdAndUpdate(alice._id, {
+      $push: { borrowedBooks: bookCleanCode._id },
+    });
+    await User.findByIdAndUpdate(bob._id, {
+      $push: { borrowedBooks: bookCosmos._id },
+    });
+
+    console.log("📋 Created sample reservations");
+
+    console.log("\n🎉 Database seeded successfully!\n");
+    console.log("=== LOGIN CREDENTIALS ===");
+    console.log("Admin:   admin@library.com   / admin123");
+    console.log("Student: student@library.com / student123");
+    console.log("Student: bob@library.com     / student123");
+    console.log("Student: carol@library.com   / student123");
+    console.log("=========================\n");
+
+    process.exit(0); // Done!
+  } catch (error) {
+    console.error("❌ Seeding failed:", error.message);
+    process.exit(1);
+  }
+};
+
+// Run the seed function
+seedDatabase();

@@ -1,0 +1,51 @@
+// ==========================================
+// utils/api.js
+// Centralized API calls - all backend requests go through here
+// ==========================================
+
+import axios from "axios";
+
+// Base URL for all API calls
+const API_URL = process.env.REACT_APP_API_URL || "http://localhost:5000/api";
+
+// ---- BOOK APIs ----
+export const fetchBooks = (search = "", category = "") =>
+  axios.get(`${API_URL}/books`, { params: { search, category } });
+
+export const fetchBookById = (id) => axios.get(`${API_URL}/books/${id}`);
+
+export const fetchCategories = () => axios.get(`${API_URL}/books/categories`);
+
+export const fetchRecommendations = () =>
+  axios.get(`${API_URL}/books/recommendations`);
+
+export const trackView = (bookId) =>
+  axios.post(`${API_URL}/books/${bookId}/view`);
+
+// Admin book management
+export const createBook = (data) => axios.post(`${API_URL}/books`, data);
+export const updateBook = (id, data) => axios.put(`${API_URL}/books/${id}`, data);
+export const deleteBook = (id) => axios.delete(`${API_URL}/books/${id}`);
+
+// ---- RESERVATION APIs ----
+export const borrowBook = (bookId) =>
+  axios.post(`${API_URL}/reservations/borrow/${bookId}`);
+
+export const returnBook = (reservationId) =>
+  axios.put(`${API_URL}/reservations/return/${reservationId}`);
+
+export const fetchMyReservations = () =>
+  axios.get(`${API_URL}/reservations/my`);
+
+export const fetchAllReservations = () =>
+  axios.get(`${API_URL}/reservations/all`);
+
+export const cancelReservation = (id) =>
+  axios.delete(`${API_URL}/reservations/${id}`);
+
+// ---- USER APIs ----
+export const fetchDashboard = () => axios.get(`${API_URL}/users/dashboard`);
+
+export const fetchAllUsers = () => axios.get(`${API_URL}/users`);
+
+export const deleteUser = (id) => axios.delete(`${API_URL}/users/${id}`);
